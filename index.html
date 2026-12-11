@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi Financier - Location Saisonnière</title>
+    <!-- Police Google Fonts : Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Menu Vertical Gauche -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-house-chimney-window"></i>
+                </div>
+                <span class="logo-text">LocaStats</span>
+            </div>
+
+            <!-- Gros bouton "+" -->
+            <button id="openModalBtn" class="btn-add-transaction" title="Ajouter un gain ou une dépense">
+                <i class="fa-solid fa-plus"></i>
+                <span>Nouvelle entrée</span>
+            </button>
+
+            <!-- Navigation -->
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-target="dashboard">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Accueil</span>
+                </button>
+                <button class="nav-item" data-target="comptabilite">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                    <span>Comptabilité</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="resetDemoBtn" class="btn-reset" title="Réinitialiser les données de démo">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Données démo</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Contenu Principal -->
+        <main class="main-content">
+            
+            <!-- PAGE 1 : ACCUEIL (DASHBOARD) -->
+            <section id="dashboard" class="page-view active">
+                <header class="page-header">
+                    <div>
+                        <h1>Tableau de bord</h1>
+                        <p class="subtitle">Aperçu des performances financières de votre location</p>
+                    </div>
+                    <div class="header-date" id="currentDate"></div>
+                </header>
+
+                <!-- Cartes KPI -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon income"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Gains totaux</span>
+                            <h2 class="kpi-value" id="kpiIncome">0,00 €</h2>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon expense"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Dépenses totales</span>
+                            <h2 class="kpi-value" id="kpiExpense">0,00 €</h2>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon balance"><i class="fa-solid fa-wallet"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Bénéfice Net</span>
+                            <h2 class="kpi-value" id="kpiBalance">0,00 €</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grille de Graphiques -->
+                <div class="charts-grid">
+                    <!-- Graphique Courbes -->
+                    <div class="chart-card large">
+                        <div class="chart-header">
+                            <h3>Évolution Gains vs Dépenses</h3>
+                            <span class="badge">Mensuel</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Graphique Camembert -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Répartition des Dépenses</h3>
+                            <span class="badge">Par catégorie</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Graphique Chandelles / Barres flottantes (Cashflow Net) -->
+                    <div class="chart-card full">
+                        <div class="chart-header">
+                            <h3>Amplitude Mensuelle (Min / Max & Marge Nette)</h3>
+                            <span class="badge">Analyse Chandelles</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="candlestickChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Card Enseigne avec le plus de dépenses -->
+                    <div class="chart-card full top-brand-card">
+                        <div class="chart-header">
+                            <h3>Enseigne avec le plus de dépenses</h3>
+                            <span class="badge">Top Dépenses</span>
+                        </div>
+                        <div id="topBrandContent" class="top-brand-body">
+                            <!-- Injecté via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE 2 : COMPTABILITÉ -->
+            <section id="comptabilite" class="page-view">
+                <header class="page-header">
+                    <div>
+                        <h1>Comptabilité</h1>
+                        <p class="subtitle">Historique détaillé de tous vos mouvements financiers</p>
+                    </div>
+                    <div class="filter-group">
+                        <select id="filterType" class="modern-select">
+                            <option value="all">Tous les types</option>
+                            <option value="gain">Gains uniquement</option>
+                            <option value="depense">Dépenses uniquement</option>
+                        </select>
+                        <select id="filterCategory" class="modern-select">
+                            <option value="all">Toutes les catégories</option>
+                        </select>
+                    </div>
+                </header>
+
+                <div class="table-container">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Libellé</th>
+                                <th>Catégorie</th>
+                                <th>Enseigne</th>
+                                <th class="text-right">Montant</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody">
+                            <!-- Injecté via JS -->
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="empty-state hidden">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <p>Aucune transaction ne correspond à vos critères.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- POPUP MODAL : AJOUTER GAIN / DÉPENSE -->
+    <div id="transactionModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Nouvelle opération</h2>
+                <button id="closeModalBtn" class="btn-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="transactionForm">
+                <!-- Sélecteur Gain / Dépense -->
+                <div class="type-selector">
+                    <input type="radio" name="type" id="typeGain" value="gain" checked>
+                    <label for="typeGain" class="type-btn gain-btn">
+                        <i class="fa-solid fa-circle-plus"></i> Gain
+                    </label>
+
+                    <input type="radio" name="type" id="typeDepense" value="depense">
+                    <label for="typeDepense" class="type-btn depense-btn">
+                        <i class="fa-solid fa-circle-minus"></i> Dépense
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label for="titleInput">Description / Libellé</label>
+                    <input type="text" id="titleInput" placeholder="Ex: Réservation Dupont (4 nuits) ou Facture EDF" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="amountInput">Montant (€)</label>
+                        <input type="number" id="amountInput" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dateInput">Date</label>
+                        <input type="date" id="dateInput" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="categoryInput">Catégorie</label>
+                    <select id="categoryInput" required>
+                        <!-- Options dynamiques selon Gain ou Dépense -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="brandSelect">Enseigne</label>
+                    <div class="brand-input-group">
+                        <select id="brandSelect">
+                            <option value="">— Aucune enseigne —</option>
+                        </select>
+                        <input type="text" id="newBrandInput" placeholder="Nouvelle enseigne...">
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancelModalBtn" class="btn-secondary">Annuler</button>
+                    <button type="submit" class="btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
