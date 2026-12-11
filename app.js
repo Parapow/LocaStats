@@ -95,6 +95,46 @@ function initNavigation() {
     });
 }
 
+// Ouverture de la popup en mode création ou modification
+function openTransactionModal(transaction = null) {
+    const modal = document.getElementById('transactionModal');
+    const form = document.getElementById('transactionForm');
+    const modalTitle = document.getElementById('modalTitle');
+    const submitBtn = document.getElementById('submitModalBtn');
+    const editingIdInput = document.getElementById('editingId');
+
+    form.reset();
+    document.getElementById('newBrandInput').value = '';
+
+    if (transaction) {
+        modalTitle.textContent = 'Modifier l\'opération';
+        submitBtn.textContent = 'Mettre à jour';
+        editingIdInput.value = transaction.id;
+
+        if (transaction.type === 'depense') {
+            document.getElementById('typeDepense').checked = true;
+        } else {
+            document.getElementById('typeGain').checked = true;
+        }
+
+        updateCategoryOptions(transaction.type, transaction.category);
+        populateBrandSelect(transaction.brand || '');
+        document.getElementById('titleInput').value = transaction.title;
+        document.getElementById('amountInput').value = transaction.amount;
+        document.getElementById('dateInput').value = transaction.date;
+    } else {
+        modalTitle.textContent = 'Nouvelle opération';
+        submitBtn.textContent = 'Enregistrer';
+        editingIdInput.value = '';
+        document.getElementById('typeGain').checked = true;
+        document.getElementById('dateInput').valueAsDate = new Date();
+        updateCategoryOptions('gain');
+        populateBrandSelect('');
+    }
+
+    modal.classList.add('open');
+}
+
 // Gestion de la Popup Modal & Formulaire
 function initModal() {
     const modal = document.getElementById('transactionModal');
@@ -104,20 +144,13 @@ function initModal() {
     const form = document.getElementById('transactionForm');
     const typeRadios = document.querySelectorAll('input[name="type"]');
 
-    const openModal = () => {
-        document.getElementById('dateInput').valueAsDate = new Date();
-        updateCategoryOptions('gain');
-        populateBrandSelect('');
-        document.getElementById('newBrandInput').value = '';
-        modal.classList.add('open');
-    };
-
     const closeModal = () => {
         modal.classList.remove('open');
         form.reset();
+        document.getElementById('editingId').value = '';
     };
 
-    openBtn.addEventListener('click', openModal);
+    openBtn.addEventListener('click', () => openTransactionModal(null));
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
 
@@ -132,10 +165,11 @@ function initModal() {
         });
     });
 
-    // Soumission du formulaire
+    // Soumission du formulaire (Création ou Modification)
     form.addEventListener('submit', (e) => {
         e.preventDefault();
 
+        const editingId = document.getElementById('editingId').value;
         const type = document.querySelector('input[name="type"]:checked').value;
         const title = document.getElementById('titleInput').value.trim();
         const amount = parseFloat(document.getElementById('amountInput').value);
@@ -155,17 +189,30 @@ function initModal() {
             finalBrand = selectedBrand;
         }
 
-        const newTransaction = {
-            id: Date.now(),
-            type,
-            title,
-            amount,
-            date,
-            category,
-            brand: finalBrand
-        };
+        if (editingId) {
+            const numericId = Number(editingId);
+            transactions = transactions.map(t => t.id === numericId ? {
+                ...t,
+                type,
+                title,
+                amount,
+                date,
+                category,
+                brand: finalBrand
+            } : t);
+        } else {
+            const newTransaction = {
+                id: Date.now(),
+                type,
+                title,
+                amount,
+                date,
+                category,
+                brand: finalBrand
+            };
+            transactions.push(newTransaction);
+        }
 
-        transactions.push(newTransaction);
         saveData();
         refreshApp();
         closeModal();
@@ -184,15 +231,19 @@ function populateBrandSelect(selectedValue = '') {
     select.value = selectedValue;
 }
 
-function updateCategoryOptions(type) {
+function updateCategoryOptions(type, selectedCategory = '') {
     const select = document.getElementById('categoryInput');
     select.innerHTML = '';
-    CATEGORIES[type].forEach(cat => {
+    const list = CATEGORIES[type] || [];
+    list.forEach(cat => {
         const option = document.createElement('option');
         option.value = cat;
         option.textContent = cat;
         select.appendChild(option);
     });
+    if (selectedCategory && list.includes(selectedCategory)) {
+        select.value = selectedCategory;
+    }
 }
 
 // Sauvegarde LocalStorage
@@ -334,14 +385,26 @@ function renderTable() {
                 ${isGain ? '+' : '-'} ${formatEuro(t.amount)}
             </td>
             <td class="text-center">
-                <button class="btn-delete" onclick="deleteTransaction(${t.id})" title="Supprimer">
-                    <i class="fa-solid fa-trash-can"></i>
-                </button>
+                <div class="action-buttons">
+                    <button class="btn-edit" onclick="editTransaction(${t.id})" title="Modifier">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button class="btn-delete" onclick="deleteTransaction(${t.id})" title="Supprimer">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
     });
 }
+
+window.editTransaction = function(id) {
+    const item = transactions.find(t => t.id === id);
+    if (item) {
+        openTransactionModal(item);
+    }
+};
 
 window.deleteTransaction = function(id) {
     transactions = transactions.filter(t => t.id !== id);
