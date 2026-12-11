@@ -481,6 +481,13 @@ body {
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 
+.action-buttons {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-edit,
 .btn-delete {
     background: transparent;
     border: none;
@@ -489,6 +496,12 @@ body {
     padding: 8px;
     border-radius: 8px;
     transition: var(--transition);
+}
+
+.btn-edit:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+    transform: scale(1.1);
 }
 
 .btn-delete:hover {
