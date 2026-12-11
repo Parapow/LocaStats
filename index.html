@@ -45,10 +45,15 @@
             </nav>
 
             <div class="sidebar-footer">
-                <button id="resetDemoBtn" class="btn-reset" title="Réinitialiser les données de démo">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span>Données démo</span>
+                <button id="exportDataBtn" class="btn-data-action" title="Exporter les données">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>Exporter les données</span>
                 </button>
+                <button id="importDataBtn" class="btn-data-action" title="Importer les données">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>Importer les données</span>
+                </button>
+                <input type="file" id="importFileInput" accept=".json,application/json" class="hidden">
             </div>
         </aside>
 
