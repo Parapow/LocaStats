@@ -183,15 +183,17 @@
         </main>
     </div>
 
-    <!-- POPUP MODAL : AJOUTER GAIN / DÉPENSE -->
+    <!-- POPUP MODAL : AJOUTER / MODIFIER GAIN OU DÉPENSE -->
     <div id="transactionModal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
-                <h2>Nouvelle opération</h2>
+                <h2 id="modalTitle">Nouvelle opération</h2>
                 <button id="closeModalBtn" class="btn-close"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form id="transactionForm">
+                <input type="hidden" id="editingId">
+
                 <!-- Sélecteur Gain / Dépense -->
                 <div class="type-selector">
                     <input type="radio" name="type" id="typeGain" value="gain" checked>
@@ -240,7 +242,7 @@
 
                 <div class="modal-actions">
                     <button type="button" id="cancelModalBtn" class="btn-secondary">Annuler</button>
-                    <button type="submit" class="btn-primary">Enregistrer</button>
+                    <button type="submit" id="submitModalBtn" class="btn-primary">Enregistrer</button>
                 </div>
             </form>
         </div>
