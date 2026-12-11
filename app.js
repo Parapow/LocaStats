@@ -47,6 +47,7 @@ let candlestickChartInstance = null;
 document.addEventListener('DOMContentLoaded', () => {
     initDateHeader();
     initNavigation();
+    initDataTransfer();
     initModal();
     initFilters();
     refreshApp();
@@ -83,15 +84,87 @@ function initNavigation() {
             }
         });
     });
+}
 
-    // Bouton réinitialiser données démo
-    document.getElementById('resetDemoBtn').addEventListener('click', () => {
-        if (confirm('Restaurer les données de démonstration ?')) {
-            transactions = [...DEMO_DATA];
-            brands = [];
-            saveData();
-            refreshApp();
-        }
+// Export et Import des données JSON
+function initDataTransfer() {
+    const exportBtn = document.getElementById('exportDataBtn');
+    const importBtn = document.getElementById('importDataBtn');
+    const fileInput = document.getElementById('importFileInput');
+
+    exportBtn.addEventListener('click', () => {
+        const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            transactions,
+            brands
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const dateStamp = new Date().toISOString().slice(0, 10);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `locastats-donnees-${dateStamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const parsed = JSON.parse(event.target.result);
+                const importedTransactions = Array.isArray(parsed)
+                    ? parsed
+                    : (Array.isArray(parsed.transactions) ? parsed.transactions : null);
+
+                if (!importedTransactions) {
+                    alert('Fichier invalide : aucune liste de transactions trouvée.');
+                    return;
+                }
+
+                const normalizedTransactions = importedTransactions
+                    .filter(item => item && typeof item === 'object')
+                    .map((item, idx) => ({
+                        id: item.id ?? (Date.now() + idx),
+                        type: item.type === 'depense' ? 'depense' : 'gain',
+                        title: String(item.title || '').trim() || 'Opération importée',
+                        amount: Math.max(0, parseFloat(item.amount) || 0),
+                        category: String(item.category || 'Autre revenu'),
+                        brand: String(item.brand || '').trim(),
+                        date: String(item.date || new Date().toISOString().slice(0, 10))
+                    }));
+
+                const brandSet = new Set(
+                    Array.isArray(parsed.brands)
+                        ? parsed.brands.map(b => String(b).trim()).filter(Boolean)
+                        : []
+                );
+                normalizedTransactions.forEach(t => {
+                    if (t.brand) brandSet.add(t.brand);
+                });
+
+                transactions = normalizedTransactions;
+                brands = [...brandSet].sort((a, b) => a.localeCompare(b, 'fr'));
+                saveData();
+                refreshApp();
+                alert('Données importées avec succès.');
+            } catch (err) {
+                alert('Impossible de lire ce fichier. Vérifiez qu\'il s\'agit d\'un export JSON valide.');
+            }
+        };
+        reader.readAsText(file);
     });
 }
 
